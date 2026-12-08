@@ -4,9 +4,10 @@ services:
     container_name: erapor-db
     command: postgres -p 55575
     environment:
-      POSTGRES_DB: dbraporkemdikbud25
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: rsp_2025*dev_rebornrapor#
+      # Diambil dari file .env (satu sumber nilai, sama dengan database.default.*)
+      POSTGRES_DB: ${POSTGRES_DB:-dbraporkemdikbud25}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rsp_2025*dev_rebornrapor#}
     volumes:
       - ./db-init:/docker-entrypoint-initdb.d
       - pgdata:/var/lib/postgresql/data
@@ -14,6 +15,8 @@ services:
       - "55575:55575" # PostgreSQL port mapped to host
       - "8534:8534"   # Apache web port mapped to host (routed to web container)
     restart: always
+    networks:
+      - erapor
 
   web:
     build:
@@ -30,3 +33,14 @@ services:
 volumes:
   pgdata:
     driver: local
+
+# Jaringan bersama supaya proyek lain (mis. Ravaa eRapor Helper)
+# bisa langsung menghubungi container ini:
+#   networks:
+#     erapor:
+#       external: true
+#       name: erapor
+networks:
+  erapor:
+    name: erapor
+    driver: bridge

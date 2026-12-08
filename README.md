@@ -20,13 +20,19 @@ Aplikasi web asli (source ter-encode **ionCube**) dijalankan **apa adanya** di d
 dengan **PostgreSQL 14** sebagai basis data — **tanpa Wine, tanpa Windows**.
 Cukup clone → `./run.sh` → buka `http://localhost:8534`.
 
+> 🆕 **Baru mengenal Docker?** Ikuti **[INSTALL.md](INSTALL.md)** — panduan
+> langkah-demi-langkah dari nol (pasang Docker → unduh → jalankan → cek →
+> sambungkan ke Ravaa eRapor Helper), ditulis untuk pengguna awam.
+
 ---
 
 ## Daftar Isi
 
 - [Tangkapan Layar](#-tangkapan-layar)
 - [Cara Menjalankan](#-cara-menjalankan)
+- [Pemasangan untuk Pemula (INSTALL.md)](INSTALL.md)
 - [Login](#-login)
+- [Hubungkan dengan Ravaa eRapor Helper](#-hubungkan-dengan-ravaa-erapor-helper)
 - [Fitur yang Sudah Diuji](#-fitur-yang-sudah-diuji)
 - [Data Uji & Reset](#-data-uji--reset)
 - [Arsitektur & Stack](#-arsitektur--stack)
@@ -122,6 +128,87 @@ docker compose logs -f     # pantau log
 | Password | `administrator`     | `guru123`            |
 
 Pilih sekolah **SMP NEGERI 1 CONTOH**, semester **2025/2026 Ganjil** (`20251`), lalu **Masuk**.
+
+---
+
+## 🔌 Hubungkan dengan Ravaa eRapor Helper
+
+[Ravaa eRapor Helper](https://github.com/kholif18/Ravaa-eRapor-Helper) adalah aplikasi
+pendamping untuk mengelola data e-Rapor (murid, guru, kelas, wali kelas, tarik alamat Dapodik).
+
+Helper **memakai database yang sama** dengan bundle ini — tidak ada impor/ekspor data.
+Yang perlu diisi hanya **satu variabel** di file `.env` milik helper.
+
+### Nilai `.env` helper
+
+| Variabel | Nilai yang harus diisi |
+|----------|------------------------|
+| `ERAPOR_DSN` | `host=erapor-db port=55575 user=postgres password='rsp_2025*dev_rebornrapor#' dbname=dbraporkemdikbud25` |
+
+Arti tiap bagian:
+
+| Bagian | Keterangan |
+|--------|------------|
+| `host=erapor-db` | Nama **container** PostgreSQL bundle ini → container-to-container.<br>Ganti `host=127.0.0.1` bila helper dijalankan **di atas host** (bukan container). |
+| `port=55575` | Port PostgreSQL (juga sudah dipublikasikan ke host). |
+| `user` / `password` | Sama dengan `database.default.username` / `.password` di `.env` bundle ini (= `POSTGRES_USER` / `POSTGRES_PASSWORD`). |
+| `dbname` | `dbraporkemdikbud25` — sama dengan `database.default.database` (= `POSTGRES_DB`). |
+
+### Asal nilai — semuanya dari `.env` bundle ini
+
+Bundle ini **tidak memerlukan `.env.example`** karena `.env`-nya sendiri sudah ikut
+di-repo, dan `docker-compose.yml` membaca variabel `POSTGRES_*` dari file yang sama
+(sehingga tidak ada lagi nilai yang duplikat/di-hardcode).
+
+| Di `.env` eRapor | Dipakai helper sebagai |
+|---|---|
+| `database.default.database` **=** `POSTGRES_DB` | `dbname=dbraporkemdikbud25` |
+| `database.default.username` **=** `POSTGRES_USER` | `user=postgres` |
+| `database.default.password` **=** `POSTGRES_PASSWORD` | `password='…'` |
+| `database.default.port` | `port=55575` |
+| *(tidak ada di `.env` — ini **nama container**)* | `host=erapor-db` |
+
+> ⚠️ `host=` **bukan nama database**. `host=erapor-db` adalah nama *container*
+> PostgreSQL; nama database ditulis di `dbname=`.
+
+### Langkah
+
+1. Jalankan bundle ini dulu — selesai bila `http://localhost:8534` bisa dibuka:
+
+   ```bash
+   ./run.sh
+   ```
+
+2. Bundle ini membuat jaringan Docker bernama **`erapor`**. Cek:
+
+   ```bash
+   docker network ls | grep erapor     # harus muncul: erapor
+   ```
+
+3. Di folder **Ravaa eRapor Helper**:
+
+   ```bash
+   cp .env.example .env                # bila belum ada
+   # edit .env -> isi ERAPOR_DSN seperti tabel di atas
+   docker compose up -d --build
+   ```
+
+   `docker-compose.yml` helper sudah memakai jaringan eksternal `erapor`,
+   jadi container-nya **otomatis** bisa menjangkau `erapor-db`.
+
+4. Buka **http://localhost:8777**.
+   Bila dropdown **Sekolah** dan **Semester** terisi
+   (bukan *"Memuat data sekolah..."*), koneksi sudah berhasil —
+   langsung bisa login dengan akun e-Rapor.
+
+### Catatan
+
+- Kedua aplikasi berjalan bersamaan: **e-Rapor di `8534`**, **Helper di `8777`**.
+- Database **Dapodik** tidak disertakan bundle ini → fitur *Tarik Alamat Dapodik*
+  di helper tidak aktif (opsional; isi `DAPODIK_DSN` bila Anda punya database Dapodik).
+- Port eRapor juga terbuka di host (`55575`), sehingga alternatif koneksi dari
+  mana saja: `host=<IP_SERVER> port=55575`.
+- Detail lengkap ada di bagian *Konfigurasi `.env`* README helper.
 
 ---
 
