@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:14-alpine
+    container_name: erapor-db
+    command: postgres -p 55575
+    environment:
+      POSTGRES_DB: dbraporkemdikbud25
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: rsp_2025*dev_rebornrapor#
+    volumes:
+      - ./db-init:/docker-entrypoint-initdb.d
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "55575:55575" # PostgreSQL port mapped to host
+      - "8534:8534"   # Apache web port mapped to host (routed to web container)
+    restart: always
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: erapor-web
+    network_mode: "service:db" # Share network stack with db (forces localhost:55575 connection to resolve to db container)
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      - db
+    restart: always
+
+volumes:
+  pgdata:
+    driver: local

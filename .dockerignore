@@ -1,0 +1,15 @@
+.git
+.gitignore
+docker-compose.yml
+Dockerfile
+.dockerignore
+run.sh
+db-init
+writable/logs/*
+writable/cache/*
+writable/session/*
+storage
+tests
+phpunit.xml*
+build
+tmp
