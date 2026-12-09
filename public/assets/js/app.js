@@ -54,9 +54,27 @@ $(function() {
     var lastNotify = 0;
 
     function hideOverlays() {
-        if (window.jQuery && jQuery.fn && jQuery.fn.LoadingOverlay) {
-            jQuery(".content, .wrapper").LoadingOverlay("hide");
+        if (!window.jQuery) {
+            return;
         }
+        // Overlay global: $.LoadingOverlay("show") menempel di <body>.
+        if (typeof jQuery.LoadingOverlay === "function") {
+            try {
+                jQuery.LoadingOverlay("hide", true);
+            } catch (e) {
+                /* abaikan */
+            }
+        }
+        // Overlay yang dipasang pada elemen tertentu.
+        if (jQuery.fn && jQuery.fn.LoadingOverlay) {
+            try {
+                jQuery(".content, .wrapper, body").LoadingOverlay("hide", true);
+            } catch (e) {
+                /* abaikan */
+            }
+        }
+        // Sisa DOM overlay yang tertinggal.
+        jQuery(".loadingoverlay").remove();
     }
 
     function notifyError(message) {
